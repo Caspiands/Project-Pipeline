@@ -3,10 +3,14 @@ import { todayISO } from '@/lib/format'
 import { filterDeals } from './invoices'
 import type { BoardData, BoardFilters, Opportunity } from './types'
 
-/** Stage filter applies on Pipeline only; persisted stage must not narrow Overview or Review. */
+/**
+ * Stage and probability apply on Pipeline only.
+ * A stored choice must not narrow Overview, Review, or the company target block.
+ * Open pipeline keeps its own probability control and does not read this field.
+ */
 export function effectiveBoardFilters(filters: BoardFilters, pathname: string): BoardFilters {
   if (pathname.startsWith('/pipeline')) return filters
-  return { ...filters, stage: 'all' }
+  return { ...filters, stage: 'all', probability: 'all' }
 }
 
 export interface FilterOptions {
@@ -15,11 +19,7 @@ export interface FilterOptions {
 }
 
 /** Deals with at least one invoice matching invoice-level filters. */
-export function filterOpportunities(
-  data: BoardData,
-  filters: BoardFilters,
-  opts: FilterOptions = {},
-): Opportunity[] {
+export function filterOpportunities(data: BoardData, filters: BoardFilters, opts: FilterOptions = {}): Opportunity[] {
   return filterDeals(data, filters, opts).map((v) => v.deal)
 }
 

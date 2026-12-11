@@ -1,3 +1,4 @@
+import type { ProbabilityFilter } from '@/lib/board/probability'
 import type { ProspectStatus, Segment, Stage } from '@/lib/stages'
 
 export interface Person {
@@ -138,6 +139,8 @@ export interface BoardFilters {
   q: string
   lost: boolean
   stage: 'all' | Stage
+  /** Pipeline and Open pipeline only. Ignored off those pages. Does not weight amounts. */
+  probability: ProbabilityFilter
   pstatus: 'all' | ProspectStatus
   invoiceMonth: 'all' | string
   invoiceQuarter: 'all' | string
@@ -155,6 +158,7 @@ export const DEFAULT_FILTERS: BoardFilters = {
   q: '',
   lost: false,
   stage: 'all',
+  probability: 'all',
   pstatus: 'all',
   invoiceMonth: 'all',
   invoiceQuarter: 'all',
