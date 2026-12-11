@@ -1,4 +1,5 @@
 import { invoiceMonthKey, monthKeyFromDate, quarterKeyFromMonth } from './dateFilters'
+import { invoicesMatchProbability } from './probability'
 import { opportunityMatchesKeyword } from './opportunitySearch'
 import { opportunityMatchesOwner } from './owners'
 import { invoiceMatchesRevenueYear, sumReportingAmounts } from './revenueYearAllocation'
@@ -36,9 +37,14 @@ export function invoiceMatchesFilters(inv: OpportunityInvoice, filters: BoardFil
   return true
 }
 
-export function matchingInvoices(deal: Opportunity, filters: BoardFilters, respectStageFilter = true): OpportunityInvoice[] {
+export function matchingInvoices(
+  deal: Opportunity,
+  filters: BoardFilters,
+  respectStageFilter = true,
+): OpportunityInvoice[] {
   return deal.invoices.filter((inv) => {
-    if (!invoiceMatchesFilters(inv, { ...filters, stage: respectStageFilter ? filters.stage : 'all' }, deal)) return false
+    if (!invoiceMatchesFilters(inv, { ...filters, stage: respectStageFilter ? filters.stage : 'all' }, deal))
+      return false
     return true
   })
 }
@@ -113,6 +119,9 @@ export function filterDeals(
 
     const invs = matchingInvoices(o, filters, respectStage)
     if (!invs.length) continue
+    // Keep every invoice that already passed the other rules. Probability only decides
+    // whether the deal stays; it does not drop lines or scale the RM total.
+    if (!invoicesMatchProbability(invs, filters.probability)) continue
 
     out.push({ deal: o, invoices: invs, total: sumReportingAmounts(invs, filters.year) })
   }

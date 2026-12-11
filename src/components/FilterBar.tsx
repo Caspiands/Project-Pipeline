@@ -1,17 +1,13 @@
 import { useLocation } from 'react-router-dom'
 import { useBoard } from '@/lib/board/BoardProvider'
-import {
-  distinctInvoiceMonths,
-  distinctQuarters,
-  distinctQuoteMonths,
-  quarterLabel,
-} from '@/lib/board/dateFilters'
+import { distinctInvoiceMonths, distinctQuarters, distinctQuoteMonths, quarterLabel } from '@/lib/board/dateFilters'
 import { effectiveBoardFilters, filterOpportunities } from '@/lib/board/filters'
 import { invoiceRevenueYears } from '@/lib/board/revenueYearAllocation'
 import { presentYearKl, sortYearsFromPresent } from '@/lib/format'
 import { activePeople } from '@/lib/board/names'
 import { uniqueAccountsSorted } from '@/lib/board/owners'
 import { fmtInt, fmtMonth } from '@/lib/format'
+import { PROBABILITY_BANDS } from '@/lib/board/probability'
 import { STAGES } from '@/lib/stages'
 
 const HIDE_ON = ['/targets', '/prospects', '/team', '/audit', '/open-pipeline']
@@ -54,7 +50,9 @@ export function FilterBar() {
         <select value={ownerValue} onChange={(e) => setFilters({ owner: e.target.value })}>
           <option value="all">All</option>
           {people.map((p) => (
-            <option key={p.id} value={p.id}>{p.name}</option>
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
           ))}
           <option value="none">Unassigned</option>
         </select>
@@ -64,7 +62,9 @@ export function FilterBar() {
         <select value={accountValue} onChange={(e) => setFilters({ account: e.target.value })}>
           <option value="all">All</option>
           {accounts.map((a) => (
-            <option key={a} value={a}>{a}</option>
+            <option key={a} value={a}>
+              {a}
+            </option>
           ))}
         </select>
       </label>
@@ -73,7 +73,9 @@ export function FilterBar() {
         <select value={filters.year} onChange={(e) => setFilters({ year: e.target.value })}>
           <option value="all">All</option>
           {years.map((y) => (
-            <option key={y} value={y}>{y}</option>
+            <option key={y} value={y}>
+              {y}
+            </option>
           ))}
         </select>
       </label>
@@ -91,7 +93,9 @@ export function FilterBar() {
         <select value={filters.invoiceMonth} onChange={(e) => setFilters({ invoiceMonth: e.target.value })}>
           <option value="all">Any</option>
           {invoiceMonths.map((m) => (
-            <option key={m} value={m}>{fmtMonth(m)}</option>
+            <option key={m} value={m}>
+              {fmtMonth(m)}
+            </option>
           ))}
         </select>
       </label>
@@ -100,7 +104,9 @@ export function FilterBar() {
         <select value={filters.invoiceQuarter} onChange={(e) => setFilters({ invoiceQuarter: e.target.value })}>
           <option value="all">Any</option>
           {invoiceQuarters.map((q) => (
-            <option key={q} value={q}>{quarterLabel(q)}</option>
+            <option key={q} value={q}>
+              {quarterLabel(q)}
+            </option>
           ))}
         </select>
       </label>
@@ -117,7 +123,9 @@ export function FilterBar() {
         <select value={filters.quoteMonth} onChange={(e) => setFilters({ quoteMonth: e.target.value })}>
           <option value="all">Any</option>
           {quoteMonths.map((m) => (
-            <option key={m} value={m}>{fmtMonth(m)}</option>
+            <option key={m} value={m}>
+              {fmtMonth(m)}
+            </option>
           ))}
         </select>
       </label>
@@ -126,7 +134,9 @@ export function FilterBar() {
         <select value={filters.quoteQuarter} onChange={(e) => setFilters({ quoteQuarter: e.target.value })}>
           <option value="all">Any</option>
           {quoteQuarters.map((q) => (
-            <option key={q} value={q}>{quarterLabel(q)}</option>
+            <option key={q} value={q}>
+              {quarterLabel(q)}
+            </option>
           ))}
         </select>
       </label>
@@ -138,10 +148,41 @@ export function FilterBar() {
           </label>
           <label>
             Stage
-            <select value={filters.stage} onChange={(e) => setFilters({ stage: e.target.value as typeof filters.stage })}>
+            <select
+              value={filters.stage}
+              onChange={(e) => setFilters({ stage: e.target.value as typeof filters.stage })}
+            >
               <option value="all">All</option>
               {STAGES.map((s) => (
-                <option key={s} value={s}>{s}</option>
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Probability
+            <select
+              data-testid="probability-filter"
+              className="probability-select"
+              value={filters.probability}
+              title={
+                filters.probability === 'all'
+                  ? 'All probabilities'
+                  : PROBABILITY_BANDS.find((b) => b.percent === filters.probability)?.reason
+              }
+              onChange={(e) => {
+                const value = e.target.value
+                setFilters({
+                  probability: value === 'all' ? 'all' : (Number(value) as typeof filters.probability),
+                })
+              }}
+            >
+              <option value="all">All</option>
+              {PROBABILITY_BANDS.map((band) => (
+                <option key={band.percent} value={band.percent}>
+                  {band.label}
+                </option>
               ))}
             </select>
           </label>

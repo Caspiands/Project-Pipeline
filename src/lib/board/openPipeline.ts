@@ -1,5 +1,6 @@
 import { presentYearKl, sortYearsFromPresent } from '@/lib/format'
 import { sumInvoiceAmounts, type FilteredDealView } from './invoices'
+import { invoicesMatchProbability, type ProbabilityFilter } from './probability'
 import { opportunityMatchesKeyword } from './opportunitySearch'
 import { opportunityMatchesOwner } from './owners'
 import { invoiceAmountInRevenueYear, invoiceRevenueYears } from './revenueYearAllocation'
@@ -12,6 +13,8 @@ export interface OpenPipelineFilters {
   account: string
   q: string
   invoiceYear: 'all' | string
+  /** Open invoices only, so 100% is LOA/PO. Does not weight amounts. */
+  probability: ProbabilityFilter
 }
 
 export const DEFAULT_OPEN_PIPELINE_FILTERS: OpenPipelineFilters = {
@@ -20,6 +23,7 @@ export const DEFAULT_OPEN_PIPELINE_FILTERS: OpenPipelineFilters = {
   account: 'all',
   q: '',
   invoiceYear: 'all',
+  probability: 'all',
 }
 
 /** Expected invoice calendar year from month when set. */
@@ -78,6 +82,7 @@ export function computeOpenPipelineViews(data: BoardData, filters: OpenPipelineF
     const openInvs = openInvoicesMatchingYear(openInvoicesForDeal(o), filters.invoiceYear)
     if (!openInvs.length) continue
     if (!dealMatchesNarrow(data, o, filters)) continue
+    if (!invoicesMatchProbability(openInvs, filters.probability)) continue
     out.push({ deal: o, invoices: openInvs, total: sumOpenAmounts(openInvs, filters.invoiceYear) })
   }
   return out

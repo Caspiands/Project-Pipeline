@@ -1,5 +1,6 @@
 import { useBoard } from '@/lib/board/BoardProvider'
 import { distinctOpenInvoiceYears, type OpenPipelineFilters } from '@/lib/board/openPipeline'
+import { PROBABILITY_BANDS } from '@/lib/board/probability'
 import { activePeople } from '@/lib/board/names'
 import { uniqueAccountsSorted } from '@/lib/board/owners'
 import { fmtInt } from '@/lib/format'
@@ -39,7 +40,9 @@ export function OpenPipelineFiltersBar({ filters, onChange, matchCount, dealTota
         <select value={ownerValue} onChange={(e) => onChange({ owner: e.target.value })}>
           <option value="all">All</option>
           {people.map((p) => (
-            <option key={p.id} value={p.id}>{p.name}</option>
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
           ))}
           <option value="none">Unassigned</option>
         </select>
@@ -49,7 +52,9 @@ export function OpenPipelineFiltersBar({ filters, onChange, matchCount, dealTota
         <select value={accountValue} onChange={(e) => onChange({ account: e.target.value })}>
           <option value="all">All</option>
           {accounts.map((a) => (
-            <option key={a} value={a}>{a}</option>
+            <option key={a} value={a}>
+              {a}
+            </option>
           ))}
         </select>
       </label>
@@ -58,7 +63,35 @@ export function OpenPipelineFiltersBar({ filters, onChange, matchCount, dealTota
         <select value={yearValue} onChange={(e) => onChange({ invoiceYear: e.target.value })}>
           <option value="all">All</option>
           {years.map((y) => (
-            <option key={y} value={String(y)}>{y}</option>
+            <option key={y} value={String(y)}>
+              {y}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Probability
+        <select
+          data-testid="open-pipeline-probability"
+          className="probability-select"
+          value={filters.probability}
+          title={
+            filters.probability === 'all'
+              ? 'All probabilities. 100% here is LOA/PO only.'
+              : PROBABILITY_BANDS.find((b) => b.percent === filters.probability)?.reason
+          }
+          onChange={(e) => {
+            const value = e.target.value
+            onChange({
+              probability: value === 'all' ? 'all' : (Number(value) as OpenPipelineFilters['probability']),
+            })
+          }}
+        >
+          <option value="all">All</option>
+          {PROBABILITY_BANDS.map((band) => (
+            <option key={band.percent} value={band.percent}>
+              {band.label}
+            </option>
           ))}
         </select>
       </label>
