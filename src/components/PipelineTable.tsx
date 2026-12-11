@@ -1,6 +1,12 @@
 import { useBoard } from '@/lib/board/BoardProvider'
 import { isOverdue } from '@/lib/board/filters'
-import { formatDealStageLabel, primaryStageSince, primaryStageSinceInvoices, sumInvoiceAmounts } from '@/lib/board/invoices'
+import {
+  formatDealStageLabel,
+  primaryStageSince,
+  primaryStageSinceInvoices,
+  sumInvoiceAmounts,
+} from '@/lib/board/invoices'
+import { formatShownProbability } from '@/lib/board/probability'
 import type { FilteredDealView } from '@/lib/board/invoices'
 import { personName, profileName } from '@/lib/board/names'
 import { ownersLabel } from '@/lib/board/owners'
@@ -15,6 +21,7 @@ export const PIPELINE_TABLE_COLS = [
   { k: 'segment', l: 'Seg.' },
   { k: 'owner', l: 'Owner' },
   { k: 'stage', l: 'Stage' },
+  { k: 'probability', l: 'Probability' },
   { k: 'value', l: 'Value (RM)', r: true },
   { k: 'revenueYear', l: 'Year', r: true },
   { k: 'quoteDate', l: 'Quote sent' },
@@ -26,6 +33,11 @@ export const PIPELINE_TABLE_COLS = [
 ] as const
 
 export type PipelineSortKey = (typeof PIPELINE_TABLE_COLS)[number]['k']
+
+function valueColumnIndex(): number {
+  const i = PIPELINE_TABLE_COLS.findIndex((c) => c.k === 'value')
+  return i < 0 ? 5 : i
+}
 
 function yearLabel(invs: Opportunity['invoices']): string {
   const labels = [...new Set(invs.map((i) => formatInvoiceRevenueYears(i)))]
@@ -54,6 +66,7 @@ function sortVal(
     return daysSince(since) ?? -1
   }
   if (k === 'stage') return stageIndex(viewInvoices[0]?.stage ?? 'Lead')
+  if (k === 'probability') return formatShownProbability(viewInvoices).text
   if (k === 'value') return viewTotal == null ? -1 : Number(viewTotal)
   if (k === 'owner') return ownersLabel(data, o.ownerIds).toLowerCase()
   if (k === 'revenueYear') return yearLabel(viewInvoices)
@@ -127,6 +140,7 @@ export function PipelineTable({
               const v = viewById.get(o.id)
               const invs = v?.invoices ?? o.invoices
               const stageLabel = formatDealStageLabel(invs)
+              const probability = formatShownProbability(invs)
               const singleInv = o.invoices.length === 1
               const since = stageDaysFromViewInvoices ? primaryStageSinceInvoices(invs) : primaryStageSince(o)
               const d = daysSince(since)
@@ -147,8 +161,12 @@ export function PipelineTable({
                   </td>
                   <td style={{ minWidth: 200 }}>
                     {o.item}
-                    {o.invoices.length > 1 ? <div className="small muted">{fmtInt(o.invoices.length)} invoices</div> : null}
-                    {o.notes ? <div className="small muted">{o.notes.length > 110 ? o.notes.slice(0, 110) + '…' : o.notes}</div> : null}
+                    {o.invoices.length > 1 ? (
+                      <div className="small muted">{fmtInt(o.invoices.length)} invoices</div>
+                    ) : null}
+                    {o.notes ? (
+                      <div className="small muted">{o.notes.length > 110 ? o.notes.slice(0, 110) + '…' : o.notes}</div>
+                    ) : null}
                   </td>
                   <td className="seg">{o.segment || '—'}</td>
                   <td>{owners(o)}</td>
@@ -163,12 +181,17 @@ export function PipelineTable({
                         }
                       >
                         {STAGES.map((s) => (
-                          <option key={s} value={s}>{s}</option>
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
                         ))}
                       </select>
                     ) : (
                       <span className="small">{stageLabel}</span>
                     )}
+                  </td>
+                  <td className="num" data-testid={`opp-probability-${o.id}`}>
+                    <span title={probability.title || undefined}>{probability.text}</span>
                   </td>
                   <td className="r num">{fmtFull(v?.total ?? sumInvoiceAmounts(invs))}</td>
                   <td className="r num">{yearLabel(invs)}</td>
@@ -192,9 +215,13 @@ export function PipelineTable({
         {rows.length > 0 && (
           <tfoot>
             <tr>
-              <td colSpan={5} className="small muted">{fmtInt(rows.length)} deals</td>
-              <td className="r num"><b>{fmtFull(total || null)}</b></td>
-              <td colSpan={PIPELINE_TABLE_COLS.length - 6} />
+              <td colSpan={valueColumnIndex()} className="small muted">
+                {fmtInt(rows.length)} deals
+              </td>
+              <td className="r num">
+                <b>{fmtFull(total || null)}</b>
+              </td>
+              <td colSpan={PIPELINE_TABLE_COLS.length - valueColumnIndex() - 1} />
             </tr>
           </tfoot>
         )}
